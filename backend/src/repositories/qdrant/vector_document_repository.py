@@ -8,6 +8,7 @@ class VectorDocumentRepository(BaseRepository):
     def __init__(self, qdrant_client: QdrantClient, collection_name: str):
         super().__init__(qdrant_client)
         self.collection_name = collection_name
+        self.create_collection(collection_name, dimensions=3072)
         
     def get_collection(self, collection_name: str):
         return self.qdrant_client.get_collection(collection_name)
@@ -24,7 +25,7 @@ class VectorDocumentRepository(BaseRepository):
 
 
     def upsert(self, ids, vectors, payloads):
-        points = [PointStruct(id=ids[i], vector=vectors[i], payload=payloads[i]) for i in range(len(ids))]
+        points = [PointStruct(id=ids[i], vector=vectors[i], payload=payloads[i]) for i in range(len(vectors))]
 
         self.qdrant_client.upsert(
             collection_name=self.collection_name,
@@ -45,9 +46,10 @@ class VectorDocumentRepository(BaseRepository):
         for point in response.points:
             payload = getattr(point, 'payload', None)
             text = payload.get('text') if payload else None
+            title = payload.get('title') if payload else None
             source = payload.get('source') if payload else None
             if text:
                 contexts.append(text)
-                sources.add(source)
+                sources.add(title or source)
                 
         return VectorSearchResultType(contexts=contexts, sources=sources)

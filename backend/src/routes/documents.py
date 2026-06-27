@@ -67,8 +67,7 @@ def upload_document(
             file=file,
         )
 
-        background_tasks.add_task(
-            _process_uploaded_document,
+        _process_uploaded_document(
             str(document_res.file_path),
             {
                 "source": str(document_res.file_path),

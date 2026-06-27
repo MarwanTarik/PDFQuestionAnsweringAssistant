@@ -7,6 +7,9 @@ from google import genai
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from qdrant_client import QdrantClient
 from src.repositories.qdrant.vector_document_repository import VectorDocumentRepository
+import tempfile
+from pathlib import Path
+from src.services.documents.storage_service import StorageService
 
 logger = logging.getLogger(__name__)
 
@@ -18,10 +21,6 @@ class DocumentsProcessorService:
 
 
     def process_and_upsert(self, object_name: str, source_metadata: dict):
-        import tempfile
-        from pathlib import Path
-        from backend.src.services.documents.storage_service import StorageService
-
         storage_service = StorageService()
         ext = Path(object_name).suffix.lower()
 
@@ -48,17 +47,23 @@ class DocumentsProcessorService:
             return
 
         logger.info(f"Embedding and upserting {len(chunks)} chunks to Qdrant vector database")
-        try:
-            embed_response = self.gemini_client.models.embed_content(
-                model="text-embedding-004", 
-                contents=chunks
-            )
-        except Exception as e:
-            logger.error(f"Failed to embed contents using Gemini API: {e}")
-            raise
-
-        embeddings = embed_response.embeddings or []
-        vectors = [embedding.values for embedding in embeddings]
+        
+        batch_size = 100
+        all_vectors = []
+        
+        for i in range(0, len(chunks), batch_size):
+            batch_chunks = chunks[i : i + batch_size]
+            try:
+                embed_response = self.gemini_client.models.embed_content(
+                    model="gemini-embedding-2", 
+                    contents=batch_chunks
+                )
+                embeddings = embed_response.embeddings or []
+                batch_vectors = [embedding.values for embedding in embeddings]
+                all_vectors.extend(batch_vectors)
+            except Exception as e:
+                logger.error(f"Failed to embed contents using Gemini API at batch starting index {i}: {e}")
+                raise
 
         ids = []
         payloads = []
@@ -75,7 +80,7 @@ class DocumentsProcessorService:
             payloads.append(payload)
 
         try:
-            self.document_repository.upsert(ids=ids, vectors=vectors, payloads=payloads)
+            self.document_repository.upsert(ids=ids, vectors=all_vectors, payloads=payloads)
             logger.info(f"Successfully embedded and upserted {len(ids)} chunks.")
         except Exception as e:
             logger.error(f"Failed to upsert chunks to Qdrant: {e}")

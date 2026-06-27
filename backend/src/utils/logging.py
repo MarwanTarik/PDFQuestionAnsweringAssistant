@@ -6,6 +6,8 @@ from fastapi import Request
 from starlette.middleware.base import BaseHTTPMiddleware
 
 LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO").upper()
+BACKEND_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+LOG_FILE_PATH = os.path.join(BACKEND_DIR, "log", "app.log")
 
 LOGGING_CONFIG = {
     "version": 1,
@@ -22,26 +24,35 @@ LOGGING_CONFIG = {
             "formatter": "default",
             "stream": "ext://sys.stdout",
         },
+        "file": {
+            "class": "logging.handlers.RotatingFileHandler",
+            "formatter": "default",
+            "filename": LOG_FILE_PATH,
+            "maxBytes": 10485760,  # 10MB
+            "backupCount": 5,
+            "encoding": "utf-8",
+        },
     },
     "root": {
         "level": LOG_LEVEL,
-        "handlers": ["console"],
+        "handlers": ["console", "file"],
     },
     "loggers": {
         "uvicorn.error": {
             "level": "INFO",
-            "handlers": ["console"],
+            "handlers": ["console", "file"],
             "propagate": False,
         },
         "uvicorn.access": {
             "level": "INFO",
-            "handlers": ["console"],
+            "handlers": ["console", "file"],
             "propagate": False,
         },
     },
 }
 
 def setup_logging():
+    os.makedirs(os.path.join(BACKEND_DIR, "log"), exist_ok=True)
     logging.config.dictConfig(LOGGING_CONFIG)
 
 logger = logging.getLogger("pdfqa.api")

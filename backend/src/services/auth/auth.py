@@ -17,13 +17,13 @@ class Auth(AuthUtils):
         self.users_repository = UsersRepository(db)
         self.tokens_manager = TokensManager(db)
 
-    def authenticate_user(self, username: str, password: str):
-        user = self.users_repository.get_by_username(username)
+    def authenticate_user(self, email: str, password: str):
+        user = self.users_repository.get_by_email(email)
         if not user:
-            logger.warning(f"Failed authentication: user '{username}' not found")
+            logger.warning(f"Failed authentication: user with email '{email}' not found")
             return None
         if not self.verify_password(password, cast(str, user.hashed_password), cast(str, user.salt)):
-            logger.warning(f"Failed authentication: incorrect password for user '{username}'")
+            logger.warning(f"Failed authentication: incorrect password for email '{email}'")
             return None
         return user
 
@@ -46,12 +46,12 @@ class Auth(AuthUtils):
         logger.info(f"User '{username}' signed up successfully with ID {user.id}")
         return self.tokens_manager.issue_token_pair(user)
 
-    def login_user(self, username: str, password: str):
-        logger.info(f"Attempting to login user '{username}'")
-        user = self.authenticate_user(username, password)
+    def login_user(self, email: str, password: str):
+        logger.info(f"Attempting to login user '{email}'")
+        user = self.authenticate_user(email, password)
         if not user:
-            raise AuthError("Invalid username or password", 401)
-        logger.info(f"User '{username}' logged in successfully")
+            raise AuthError("Invalid email or password", 401)
+        logger.info(f"User with email '{email}' logged in successfully")
         return self.tokens_manager.issue_token_pair(user)
 
     def refresh_token(self, refresh_token: str):

@@ -1,0 +1,11 @@
+[project]
+name = "frontend"
+version = "0.1.0"
+description = "PDF QA Legal Assistant Streamlit Frontend"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "streamlit>=1.35.0",
+    "httpx>=0.27.0",
+    "python-dotenv>=1.0.1",
+]
