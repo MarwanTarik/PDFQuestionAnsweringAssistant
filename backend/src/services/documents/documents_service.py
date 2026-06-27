@@ -45,7 +45,8 @@ class DocumentsService:
                 f"File size exceeds the maximum allowed size of {file_storage_config.max_file_size} bytes."
             )
 
-        unique_filename = f"{uuid.uuid4()}{ext}"
+        doc_id = uuid.uuid4()
+        unique_filename = f"{doc_id}{ext}"
         logger.info(f"Uploading file '{file.filename}' (size: {file_size} bytes) to storage as '{unique_filename}'")
 
         try:
@@ -64,6 +65,7 @@ class DocumentsService:
         try:
             document = self.documents_repository.create_document(
                 {
+                    "id": doc_id,
                     "title": title,
                     "file_path": unique_filename, 
                     "user_id": user_id,
