@@ -15,9 +15,24 @@ The system will implement a Retrieval-Augmented Generation (RAG) architecture. I
 ### 2.1.1 Abstract
 This module manages secure access to the application, ensuring that user accounts and uploaded legal documents remain strictly protected.
 
+---
+
 ### 2.1.2 Requirments
-1. **AUTH-REQ001 (User Registration)**: Users must be able to create a new account using a valid email address and a secure password.
+* **AUTH-REQ001 (User Registration)**: Users must be able to create a new account using a valid email address and a secure password.
+* **AUTH-REQ002 (User Authentication)**: Registered users must be able to securely log into the system using their established credentials.
+* **AUTH-REQ003 (Security Standards)**: The system must enforce secure authentication protocols, including password encryption (hashing) and secure session management (JWT tokens).
 
-2. **AUTH-REQ002 (User Authentication)**: Registered users must be able to securely log into the system using their established credentials.
+---
 
-3. **AUTH-REQ003 (Security Standards)**: The system must enforce secure authentication protocols, including password encryption (hashing) and secure session management (JWT tokens).
+## 2.2 Upload Documents 
+
+* **DOCS-REQ004:** Allow the user to upload legal documents in `.pdf` and `.docx` formats.
+* **DOCS-REQ005:** Store these documents for later use.
+
+---
+
+## 2.3 AI Assistant
+
+* **AI-ASSIST-REQ006:** Implement an AI assistant that responds based on the uploaded legal documents.
+* **AI-ASSIST-REQ007:** Save the conversation history.
+* **AI-ASSIST-REQ008:** Allow the user to retrieve and view all of their past conversation history.

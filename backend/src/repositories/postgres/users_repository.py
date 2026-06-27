@@ -1,7 +1,7 @@
 from uuid import UUID
 
 from src.models.users import Users
-from src.repositories.base import BaseRepository
+from src.repositories.postgres.base import BaseRepository
 
 
 class UsersRepository(BaseRepository):
