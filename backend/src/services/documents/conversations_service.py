@@ -99,7 +99,7 @@ class ConversationsService:
         
         prompt = f"""You are a helpful assistant answering questions about legal documents.
                     Use the following pieces of retrieved context and conversation history to answer the question.
-                    If you don't know the answer, say that you don't know. Use three sentences maximum and keep the answer concise.
+                    If you don't know the answer, say that you don't know. Keep your answer concise and relevant to the question.
 
                     Context:
                     {context_text}
