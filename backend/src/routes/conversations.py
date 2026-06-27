@@ -1,5 +1,6 @@
 from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi.responses import StreamingResponse
 from google import genai
 from qdrant_client import QdrantClient
 from sqlalchemy.orm import Session
@@ -95,6 +96,23 @@ def ask_question(
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(exc)) from exc
 
 
+@router.post("/{conversation_id}/ask/stream")
+def ask_question_stream(
+    request: Request,
+    conversation_id: UUID,
+    payload: AskRequest,
+    conversations_service: ConversationsService = Depends(get_conversations_service),
+):
+    user_id = _get_user_id(request)
+    try:
+        generator = conversations_service.ask_question_stream(conversation_id, user_id, payload.content)
+        return StreamingResponse(generator, media_type="text/event-stream")
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(exc)) from exc
+
+
 @router.get("/search/documents")
 def search_documents(
     request: Request,
@@ -107,5 +125,21 @@ def search_documents(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Query parameter 'q' is required")
     try:
         return conversations_service.search_documents(user_id, q, limit)
+    except Exception as exc:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(exc)) from exc
+
+
+@router.patch("/{conversation_id}", response_model=ConversationResponse)
+def update_conversation(
+    request: Request,
+    conversation_id: UUID,
+    payload: ConversationCreateRequest,
+    conversations_service: ConversationsService = Depends(get_conversations_service),
+):
+    user_id = _get_user_id(request)
+    try:
+        return conversations_service.update_conversation(conversation_id, user_id, payload.title)
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
     except Exception as exc:
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(exc)) from exc

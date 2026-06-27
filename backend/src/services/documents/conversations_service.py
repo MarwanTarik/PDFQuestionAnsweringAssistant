@@ -1,3 +1,4 @@
+import json
 from uuid import UUID
 from sqlalchemy.orm import Session
 from google import genai
@@ -59,7 +60,7 @@ class ConversationsService:
         # 3. Generate embedding for user query
         try:
             embed_response = self.gemini_client.models.embed_content(
-                model="text-embedding-004",
+                model="gemini-embedding-2",
                 contents=content
             )
             query_vector = embed_response.embeddings[0].values # type: ignore
@@ -128,11 +129,108 @@ class ConversationsService:
 
         return answer, sources
 
+    def ask_question_stream(self, conversation_id: UUID, user_id: UUID, content: str):
+        # 1. Verify conversation exists and is owned by the user
+        conversation = self.conversation_repository.get_by_id(conversation_id)
+        if not conversation:
+            raise ValueError("Conversation not found")
+        if conversation.user_id != user_id:
+            raise ValueError("Unauthorized to access this conversation")
+
+        # 2. Save user message to Postgres
+        self.messages_repository.create_message({
+            "conversation_id": conversation_id,
+            "content": content,
+            "role": "user"
+        })
+
+        # 3. Generate embedding for user query
+        try:
+            embed_response = self.gemini_client.models.embed_content(
+                model="gemini-embedding-2",
+                contents=content
+            )
+            query_vector = embed_response.embeddings[0].values
+        except Exception as e:
+            raise RuntimeError(f"Embedding failed: {e}")
+
+        # 4. Search Qdrant, filtered by user_id
+        query_filter = Filter(
+            must=[
+                FieldCondition(
+                    key="user_id",
+                    match=MatchValue(value=str(user_id))
+                )
+            ]
+        )
+        
+        search_result = self.vector_document_repository.search(
+            query_vector=query_vector,
+            top_k=5,
+            query_filter=query_filter
+        )
+        
+        contexts = search_result.contexts or []
+        sources = list(search_result.sources or [])
+
+        # 5. Fetch past messages for history (up to last 10 previous messages)
+        past_messages = self.messages_repository.get_by_conversation_id(conversation_id)
+        history_text = ""
+        prev_messages = past_messages[:-1] if len(past_messages) > 1 else []
+        for msg in prev_messages[-10:]:
+            role_name = "User" if msg.role == "user" else "Assistant"
+            history_text += f"{role_name}: {msg.content}\n"
+
+        # 6. Formulate prompt & call Gemini
+        context_text = "\n\n".join(contexts) if contexts else "No relevant document context found."
+        
+        prompt = f"""You are a helpful assistant answering questions about legal documents.
+                    Use the following pieces of retrieved context and conversation history to answer the question.
+                    If you don't know the answer, say that you don't know. Keep your answer concise and relevant to the question.
+
+                    Context:
+                    {context_text}
+
+                    Conversation History:
+                    {history_text}
+
+                    Question: {content}
+                    Answer:"""
+
+        def stream_generator():
+            # Yield sources first
+            yield json.dumps({"sources": sources}) + "\n"
+            
+            full_answer = []
+            try:
+                response_stream = self.gemini_client.models.generate_content_stream(
+                    model="gemini-2.5-flash",
+                    contents=prompt
+                )
+                for chunk in response_stream:
+                    chunk_text = chunk.text or ""
+                    full_answer.append(chunk_text)
+                    yield json.dumps({"text": chunk_text}) + "\n"
+            except Exception as e:
+                err_msg = f"Error generating answer: {e}"
+                full_answer.append(err_msg)
+                yield json.dumps({"text": err_msg}) + "\n"
+
+            # Save assistant reply to Postgres
+            final_answer = "".join(full_answer)
+            self.messages_repository.create_message({
+                "conversation_id": conversation_id,
+                "content": final_answer,
+                "role": "assistant"
+            })
+
+        return stream_generator()
+
     def search_documents(self, user_id: UUID, query: str, top_k: int = 5) -> dict:
         # Generate embedding for query
         try:
             embed_response = self.gemini_client.models.embed_content(
-                model="text-embedding-004",
+                model="gemini-embedding-2",
                 contents=query
             )
             query_vector = embed_response.embeddings[0].values
@@ -159,3 +257,11 @@ class ConversationsService:
             "contexts": search_result.contexts or [],
             "sources": list(search_result.sources or [])
         }
+
+    def update_conversation(self, conversation_id: UUID, user_id: UUID, title: str) -> Conversations:
+        conversation = self.conversation_repository.get_by_id(conversation_id)
+        if not conversation:
+            raise ValueError("Conversation not found")
+        if conversation.user_id != user_id:
+            raise ValueError("Unauthorized to access this conversation")
+        return self.conversation_repository.update(conversation_id, {"title": title})
