@@ -1,12 +1,13 @@
 from datetime import datetime
+from typing import Optional
 
 from src.models.refresh_tokens import RefreshToken
-from src.repositories.base import BaseRepository
+from src.repositories.postgres.base import BaseRepository
 
 
 class RefreshTokensRepository(BaseRepository):
-    def get_by_token(self, token: str):
-        return self.db.query(RefreshToken).filter(RefreshToken.token == token).one_or_none()
+    def get_by_token(self, token: str) -> RefreshToken | None:
+        return self.db.query(RefreshToken).filter_by(token=token).first()
 
     def create_token(self, token: str, user_id, expires_at: datetime):
         token_row = RefreshToken(

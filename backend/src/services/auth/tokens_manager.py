@@ -1,10 +1,13 @@
+from ctypes import cast
+import datetime
+
 import jwt
 from sqlalchemy.orm import Session
 from src.config import auth_config
 from src.errors.errors import AuthError
 from src.models.users import Users
-from src.repositories.refresh_tokens_repository import RefreshTokensRepository
-from src.repositories.users_repository import UsersRepository
+from src.repositories.postgres.refresh_tokens_repository import RefreshTokensRepository
+from src.repositories.postgres.users_repository import UsersRepository
 from src.utils.auth_utils import AuthUtils
 
 class TokensManager(AuthUtils):
@@ -47,8 +50,8 @@ class TokensManager(AuthUtils):
 
         token_row = self.refresh_tokens_repository.get_by_token(refresh_token)
         if not token_row:
-            raise AuthError("Refresh token not found", 401)
-
+             raise AuthError("Refresh token not found", 401)
+                
         if token_row.expires_at < self._now():
             self.refresh_tokens_repository.delete(token_row)
             raise AuthError("Refresh token has expired", 401)

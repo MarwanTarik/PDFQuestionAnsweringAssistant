@@ -11,6 +11,8 @@ COPY pyproject.toml uv.lock ./
 
 RUN uv sync --frozen --no-dev --no-install-project
 
+RUN mkdir -p /app/uploads && chmod 777 /app/uploads
+
 COPY . .
 
 EXPOSE 8000

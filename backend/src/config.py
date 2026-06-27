@@ -47,6 +47,22 @@ class QdrantConfig:
     collection_name: str
     prefer_grpc: bool
 
+@dataclass(frozen=True, slots=True)
+class FileStorageConfig:
+    upload_dir: str
+    max_file_size: int
+
+@dataclass(frozen=True, slots=True)
+class MinioConfig:
+    endpoint: str
+    access_key: str
+    secret_key: str
+    bucket_name: str
+    secure: bool
+
+@dataclass(frozen=True, slots=True)
+class GeminiConfig:
+    api_key: str
 
 sqlalchemy_config = SQLAlchemyConfig(
     database_url=_required_env("DATABASE_URL", "SQLALCHEMY_DATABASE_URL"),
@@ -66,3 +82,21 @@ qdrant_config = QdrantConfig(
     collection_name=os.getenv("QDRANT_COLLECTION_NAME", "documents"),
     prefer_grpc=_optional_bool_env("QDRANT_PREFER_GRPC"),
 )
+
+file_storage_config = FileStorageConfig(
+    upload_dir=_required_env("UPLOAD_DIR"),
+    max_file_size=int(_required_env("MAX_FILE_SIZE")),
+)
+
+minio_config = MinioConfig(
+    endpoint=_required_env("MINIO_ENDPOINT"),
+    access_key=_required_env("MINIO_ROOT_USER"),
+    secret_key=_required_env("MINIO_ROOT_PASSWORD"),
+    bucket_name=os.getenv("MINIO_BUCKET_NAME", "pdf-qa-documents"),
+    secure=_optional_bool_env("MINIO_SECURE", default=False),
+)
+
+gemini_config = GeminiConfig(
+    api_key=_required_env("GEMINI_API_KEY"),
+)
+
