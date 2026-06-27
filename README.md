@@ -1,6 +1,6 @@
-# LexiRAG - AI Legal Question Answering Assistant
+# AI Legal Question Answering Assistant
 
-LexiRAG is a professional, secure, and premium AI-powered legal document assistant. It leverages advanced Retrieval-Augmented Generation (RAG) to enable users to upload legal documents (PDF and DOCX formats), ask complex questions, and receive streaming answers grounded in document context with highlighted source citations.
+A professional, secure, and premium AI-powered legal document assistant. It leverages advanced Retrieval-Augmented Generation (RAG) to enable users to upload legal documents (PDF and DOCX formats), ask complex questions, and receive streaming answers grounded in document context with highlighted source citations.
 
 ---
 
@@ -36,62 +36,13 @@ The application is built on a modern, decoupled stack using Streamlit for the us
 ## Architectural Diagrams
 
 ### Architecture Design
-![Architecture Diagram](./assets/architectrue.png)
+![Architecture Diagram](./assets/Architecture.png)
 
 ### RAG Pipeline Overview
-![RAG Architecture](./assets/RagArch.png)
+![RAG Architecture](./assets/RAG-pipeline.png)
 
 ### Database Entity-Relationship Diagram (ERD)
-![Entity Relationship Diagram](./assets/legal-erd.pbg)
-
----
-
-## Features
-
-- **Secure Email Authentication**: Users register and log in strictly using their email addresses via standard centered cards.
-- **Robust Session Persistence**: Login token and user profile properties are stored in URL query parameters, preventing session loss on browser refreshes.
-- **Synchronous Upload & Embedding**: Uploading documents blocks until the file is fully chunked, embedded, and indexed in Qdrant, providing a progress spinner and preventing premature queries.
-- **Chunk Embeddings Batching**: Processor batches segment embeddings (100 chunks at a time) to prevent API payload limits when importing large documents.
-- **Conversation Rename Controls**: Edit active chat names inside the sidebar with database synchronization.
-- **Dynamic File Uploader Reset**: Uploading documents triggers a key version increment, resetting the uploader widget and instantly removing the file name/icon from the UI.
-- **Original Filename Citations**: LLM responses reference sources using their original, human-readable upload names instead of random UUID storage paths.
-- **Local File Logging**: Rotating file logger writes backend activities to `backend/log/app.log` (10MB limit with a history of 5 files).
-
----
-
-## Database Schemas
-
-### Users Table
-| Field | Type | Attributes | Description |
-|---|---|---|---|
-| `id` | UUID | Primary Key | Unique user identifier |
-| `username` | String | Unique | Display name |
-| `email` | String | Unique | Login credential email |
-| `hashed_password`| String | Not Null | Hashed password |
-
-### Conversations Table
-| Field | Type | Attributes | Description |
-|---|---|---|---|
-| `id` | UUID | Primary Key | Unique conversation identifier |
-| `title` | String | Not Null | Chat session name |
-| `user_id` | UUID | Foreign Key | Owner of the conversation |
-
-### Messages Table
-| Field | Type | Attributes | Description |
-|---|---|---|---|
-| `id` | UUID | Primary Key | Message identifier |
-| `conversation_id`| UUID | Foreign Key | Associated conversation session |
-| `content` | Text | Not Null | Message body text |
-| `role` | String | Not Null | `user` or `assistant` |
-
-### Documents Table
-| Field | Type | Attributes | Description |
-|---|---|---|---|
-| `id` | UUID | Primary Key | Unique document identifier |
-| `title` | String | Not Null | Original filename |
-| `file_path` | String | Not Null | Storage bucket object name |
-| `user_id` | UUID | Foreign Key | Owner of the document |
-| `uploaded_at_conversation_id`| UUID | Foreign Key | Uplink chat session identifier |
+![Entity Relationship Diagram](./assets/legal-rag-erd.png)
 
 ---
 
