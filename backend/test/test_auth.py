@@ -62,7 +62,7 @@ def test_login_returns_new_token_pair(client, db_session):
 
     login_response = client.post(
         "/auth/login",
-        json={"username": "marwan", "password": "secret123"},
+        json={"email": "marwan@example.com", "password": "secret123"},
     )
 
     assert login_response.status_code == 200
@@ -99,7 +99,7 @@ def test_login_rejects_invalid_password(client):
 
     response = client.post(
         "/auth/login",
-        json={"username": "marwan", "password": "wrong-password"},
+        json={"email": "marwan@example.com", "password": "wrong-password"},
     )
 
     assert response.status_code == 401

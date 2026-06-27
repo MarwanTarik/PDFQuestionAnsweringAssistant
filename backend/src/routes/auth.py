@@ -29,7 +29,7 @@ def sign_up(payload: SignUpRequest, auth_service: Auth = Depends(get_auth_servic
 @router.post("/login", response_model=AuthResponse)
 def login(payload: LoginRequest, auth_service: Auth = Depends(get_auth_service)):
 	try:
-		return auth_service.login_user(payload.username, payload.password)
+		return auth_service.login_user(payload.email, payload.password)
 	except AuthError as exc:
 		raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
 
