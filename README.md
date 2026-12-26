@@ -38,9 +38,6 @@ The application is built on a modern, decoupled stack using Streamlit for the us
 ### Architecture Design
 ![Architecture Diagram](./assets/Architecture.png)
 
-### RAG Pipeline Overview
-![RAG Architecture](./assets/RAG-pipeline.png)
-
 ### Database Entity-Relationship Diagram (ERD)
 ![Entity Relationship Diagram](./assets/legal-rag-erd.png)
 
